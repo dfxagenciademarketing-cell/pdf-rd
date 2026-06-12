@@ -1,0 +1,1558 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF.RD | Relatórios para clientes</title>
+  <link rel="icon" href="data:,">
+  <script src="/assets/vendor/xlsx.full.min.js"></script>
+  <script src="/assets/vendor/chart.umd.min.js"></script>
+  <script src="/assets/vendor/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --ink: #111111;
+      --paper: #f5f1e8;
+      --panel: #ffffff;
+      --line: #ded6c8;
+      --muted: #706b62;
+      --primary: #111111;
+      --accent: #caa85d;
+      --soft: #ece4d0;
+      --danger: #9f5148;
+      --ok: #466240;
+      --shadow: 0 18px 45px rgba(17, 17, 17, .12);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: "Aptos", "Segoe UI", Arial, sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+
+    .auth-page {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(360px, .92fr);
+      background: var(--paper);
+    }
+
+    .auth-hero {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 100vh;
+      padding: 48px;
+      color: #fffaf0;
+      background:
+        linear-gradient(135deg, rgba(202, 168, 93, .24), transparent 36%),
+        linear-gradient(180deg, rgba(255, 255, 255, .08), transparent),
+        #070707;
+    }
+
+    .auth-hero h1 {
+      margin: 28px 0 18px;
+      max-width: 760px;
+      font-size: clamp(44px, 7vw, 86px);
+      line-height: .94;
+    }
+
+    .auth-hero p {
+      max-width: 680px;
+      margin: 0;
+      color: rgba(255, 250, 240, .75);
+      font-size: 19px;
+      line-height: 1.5;
+    }
+
+    .auth-links {
+      display: flex;
+      gap: 18px;
+      color: rgba(255, 250, 240, .70);
+      font-size: 14px;
+    }
+
+    .login-card {
+      align-self: center;
+      width: min(420px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 28px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .login-card h2 { margin: 0 0 8px; font-size: 28px; }
+    .login-card p { margin: 0 0 20px; color: var(--muted); line-height: 1.45; }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 344px minmax(0, 1fr);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      padding: 24px;
+      color: #fffaf0;
+      background:
+        linear-gradient(155deg, rgba(202, 168, 93, .18), transparent 34%),
+        linear-gradient(180deg, #080808 0%, #181713 100%);
+      border-right: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .brand {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .brand-mark {
+      width: 46px;
+      height: 46px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 8px;
+      color: #111;
+      background: #fff;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -.08em;
+    }
+
+    .brand strong { display: block; font-size: 22px; line-height: 1; }
+    .brand span, .brand small { display: block; margin-top: 4px; color: rgba(255, 250, 240, .68); font-size: 13px; }
+    .brand small { font-family: Georgia, "Times New Roman", serif; font-size: 12px; }
+
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 18px;
+      padding: 4px;
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 8px;
+    }
+
+    .nav-tabs button {
+      min-height: 34px;
+      color: rgba(255, 250, 240, .74);
+      background: transparent;
+      border: 0;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .nav-tabs button.active {
+      color: #111;
+      background: var(--accent);
+      font-weight: 700;
+    }
+
+    .side-panel { display: grid; gap: 14px; }
+
+    .dropzone {
+      display: grid;
+      gap: 12px;
+      place-items: center;
+      min-height: 158px;
+      padding: 20px;
+      text-align: center;
+      border: 1px dashed rgba(255, 250, 240, .46);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .06);
+      transition: border-color .2s, background .2s, transform .2s;
+    }
+
+    .dropzone.dragging { border-color: var(--accent); background: rgba(202, 168, 93, .14); transform: translateY(-1px); }
+    .dropzone svg { width: 30px; height: 30px; color: #d8c79d; }
+    .dropzone b { font-size: 16px; }
+    .dropzone p { margin: 0; color: rgba(255, 250, 240, .74); font-size: 13px; line-height: 1.45; }
+    .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+    .field { display: grid; gap: 7px; }
+    .field label { color: rgba(255, 250, 240, .72); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+    .field.dark label { color: var(--muted); }
+
+    .field input, .field select, .field textarea {
+      min-height: 40px;
+      width: 100%;
+      padding: 10px 12px;
+      color: inherit;
+      background: rgba(255, 255, 255, .09);
+      border: 1px solid rgba(255, 255, 255, .17);
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .field.dark input, .field.dark select, .field.dark textarea {
+      color: var(--ink);
+      background: #fff;
+      border-color: var(--line);
+    }
+
+    .check-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      color: rgba(255, 250, 240, .76);
+      font-size: 14px;
+    }
+
+    .check-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+    .button, .button-muted, .button-danger {
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      transition: transform .16s, opacity .16s, background .16s;
+    }
+
+    .button { color: #111; background: var(--accent); }
+    .button-muted { color: #fffaf0; background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); }
+    .button-danger { color: #fff; background: var(--danger); }
+    .button:hover, .button-muted:hover, .button-danger:hover { transform: translateY(-1px); }
+    .button:disabled, .button-muted:disabled, .button-danger:disabled { cursor: not-allowed; opacity: .45; transform: none; }
+    .full { width: 100%; }
+
+    .status {
+      min-height: 44px;
+      color: rgba(255, 250, 240, .75);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .mini-list { display: grid; gap: 8px; }
+    .history-item {
+      width: 100%;
+      padding: 12px;
+      color: #fffaf0;
+      text-align: left;
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 8px;
+    }
+    .history-item b { display: block; font-size: 14px; }
+    .history-item span { display: block; margin-top: 5px; color: rgba(255, 250, 240, .62); font-size: 12px; }
+
+    .main { min-width: 0; padding: 28px; }
+    .topbar {
+      max-width: 1180px;
+      margin: 0 auto 18px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .topbar h1 { margin: 0; font-size: 26px; }
+    .topbar p { margin: 4px 0 0; color: var(--muted); }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .workspace {
+      max-width: 1180px;
+      margin: 0 auto 18px;
+      display: grid;
+      grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+      gap: 14px;
+    }
+
+    .panel {
+      padding: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(17, 17, 17, .06);
+    }
+
+    .panel h2, .panel h3 { margin: 0 0 12px; }
+    .panel p { margin: 0; color: var(--muted); line-height: 1.45; }
+
+    .mapping-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .share-box {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .share-box input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .report {
+      max-width: 1180px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+
+    .cover {
+      min-height: 330px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(280px, .7fr);
+      gap: 24px;
+      padding: 42px;
+      color: #fffaf0;
+      background:
+        linear-gradient(130deg, color-mix(in srgb, var(--accent) 24%, transparent), transparent 35%),
+        linear-gradient(180deg, rgba(255, 255, 255, .08), transparent),
+        var(--primary);
+    }
+
+    .cover h1 { margin: 18px 0 12px; max-width: 760px; font-size: clamp(34px, 5vw, 62px); line-height: .98; }
+    .cover p { max-width: 720px; margin: 0; color: rgba(255, 250, 240, .78); font-size: 18px; line-height: 1.45; }
+    .eyebrow { color: var(--accent); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; }
+
+    .cover-panel {
+      align-self: end;
+      display: grid;
+      gap: 12px;
+      padding: 22px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .07);
+    }
+
+    .cover-logo {
+      width: 174px;
+      min-height: 128px;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, .18);
+      color: #111;
+      background: #fff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, .18);
+    }
+
+    .jg-monogram {
+      width: 86px;
+      height: 86px;
+      display: grid;
+      place-items: center;
+      border: 4px solid currentColor;
+      border-radius: 8px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 44px;
+      font-weight: 800;
+      line-height: .82;
+      letter-spacing: -.10em;
+    }
+
+    .jg-name {
+      display: block;
+      margin-top: 10px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.05;
+      text-align: center;
+    }
+
+    .section { padding: 34px 42px; border-top: 1px solid var(--line); }
+    .section-title { display: flex; justify-content: space-between; gap: 18px; align-items: end; margin-bottom: 20px; }
+    .section-title h2 { margin: 0; font-size: 24px; }
+    .section-title p { margin: 0; color: var(--muted); font-size: 14px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .kpi { min-height: 112px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: #fbfaf6; }
+    .kpi span { display: block; color: var(--muted); font-size: 13px; }
+    .kpi strong { display: block; margin-top: 12px; font-size: 28px; line-height: 1; }
+    .kpi small { display: block; margin-top: 9px; color: var(--primary); font-size: 12px; line-height: 1.35; }
+
+    .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .chart-card { min-height: 330px; padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    .chart-card h3 { margin: 0 0 16px; font-size: 17px; }
+    .chart-box { position: relative; height: 250px; }
+
+    .insights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .insight { min-height: 132px; padding: 18px; border-left: 4px solid var(--accent); background: #f8f5ee; border-radius: 8px; }
+    .insight b { display: block; margin-bottom: 8px; }
+    .insight p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+    table { width: 100%; min-width: 920px; border-collapse: collapse; background: #fff; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid #ebe6db; text-align: left; font-size: 13px; vertical-align: top; }
+    th { color: #4e4b45; background: #f5f1e7; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+    tr:last-child td { border-bottom: 0; }
+    .pill { display: inline-flex; align-items: center; min-height: 24px; padding: 3px 9px; border-radius: 999px; color: #141414; background: var(--soft); font-size: 12px; white-space: nowrap; }
+    .pill.lost { color: #5e2e28; background: #f4ddd8; }
+    .empty { padding: 70px 32px; text-align: center; color: var(--muted); }
+    .empty h2 { margin: 0 0 8px; color: var(--ink); }
+    .only-print { display: none; }
+
+    body.print-mode .auth-page,
+    body.print-mode .sidebar,
+    body.print-mode .topbar,
+    body.print-mode .workspace { display: none !important; }
+    body.print-mode .app-shell { display: block; }
+    body.print-mode .main { padding: 0; }
+    body.print-mode .report { border: 0; box-shadow: none; max-width: none; }
+    body.exporting-pdf .cover { background: var(--primary) !important; }
+
+    @media (max-width: 1080px) {
+      .auth-page, .app-shell, .workspace { grid-template-columns: 1fr; }
+      .auth-hero, .sidebar { position: relative; height: auto; min-height: auto; }
+      .cover, .kpi-grid, .chart-grid, .insights, .mapping-grid { grid-template-columns: 1fr; }
+      .section, .cover { padding: 28px 22px; }
+      .section-title, .topbar { align-items: start; flex-direction: column; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .auth-page, .sidebar, .topbar, .workspace { display: none !important; }
+      .app-shell { display: block; }
+      .main { padding: 0; }
+      .report { border: 0; box-shadow: none; max-width: none; }
+      .section, .cover { break-inside: avoid; }
+      .only-print { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-page" id="authPage">
+    <div class="auth-hero">
+      <div>
+        <div class="brand">
+          <div class="brand-mark" data-brand-monogram>JG</div>
+          <div>
+            <strong data-product-name>PDF.RD</strong>
+            <span>Relatórios comerciais em PDF</span>
+            <small data-firm-name>Advogados Associados</small>
+          </div>
+        </div>
+        <h1>Planilhas do RD em relatórios prontos para cliente.</h1>
+        <p>Importe CSV ou Excel, organize a base comercial automaticamente e gere um PDF profissional para apresentar ao cliente.</p>
+      </div>
+      <div class="auth-links">
+        <a href="/privacidade">Privacidade/LGPD</a>
+        <a href="/termos">Termos</a>
+      </div>
+    </div>
+    <div class="login-card">
+      <form id="loginForm" data-auth-form="login">
+        <h2>Entrar</h2>
+        <p>Acesse sua conta para organizar a planilha e baixar o PDF.</p>
+        <div class="field dark">
+          <label for="loginEmail">E-mail</label>
+          <input id="loginEmail" type="email" autocomplete="username">
+        </div>
+        <div class="field dark" style="margin-top:12px">
+          <label for="loginPassword">Senha</label>
+          <input id="loginPassword" type="password" autocomplete="current-password">
+        </div>
+        <button class="button full" style="margin-top:18px" type="submit">Acessar PDF.RD</button>
+        <button class="button-muted full" data-auth-target="signup" type="button">Criar conta</button>
+        <button class="button-muted full" data-auth-target="forgot" type="button">Esqueci minha senha</button>
+        <p id="loginStatus" style="margin-top:14px"></p>
+      </form>
+
+      <form id="signupForm" data-auth-form="signup" hidden>
+        <h2>Criar conta</h2>
+        <p>Crie seu acesso para usar o PDF.RD com segurança.</p>
+        <div class="field dark">
+          <label for="signupName">Nome</label>
+          <input id="signupName" autocomplete="name">
+        </div>
+        <div class="field dark" style="margin-top:12px">
+          <label for="signupEmail">E-mail</label>
+          <input id="signupEmail" type="email" autocomplete="email">
+        </div>
+        <div class="field dark" style="margin-top:12px">
+          <label for="signupPassword">Senha</label>
+          <input id="signupPassword" type="password" autocomplete="new-password">
+        </div>
+        <button class="button full" style="margin-top:18px" type="submit">Criar e acessar</button>
+        <button class="button-muted full" data-auth-target="login" type="button">Voltar ao login</button>
+        <p id="signupStatus" style="margin-top:14px"></p>
+      </form>
+
+      <form id="forgotForm" data-auth-form="forgot" hidden>
+        <h2>Redefinir senha</h2>
+        <p>Informe seu e-mail. Se houver uma conta, enviaremos um link para criar uma nova senha.</p>
+        <div class="field dark">
+          <label for="forgotEmail">E-mail</label>
+          <input id="forgotEmail" type="email" autocomplete="email">
+        </div>
+        <button class="button full" style="margin-top:18px" type="submit">Enviar link</button>
+        <button class="button-muted full" data-auth-target="login" type="button">Voltar ao login</button>
+        <p id="forgotStatus" style="margin-top:14px"></p>
+      </form>
+
+      <form id="resetForm" data-auth-form="reset" hidden>
+        <h2>Nova senha</h2>
+        <p>Crie uma nova senha para voltar a acessar sua conta.</p>
+        <div class="field dark">
+          <label for="resetPassword">Nova senha</label>
+          <input id="resetPassword" type="password" autocomplete="new-password">
+        </div>
+        <button class="button full" style="margin-top:18px" type="submit">Alterar senha</button>
+        <button class="button-muted full" data-auth-target="login" type="button">Voltar ao login</button>
+        <p id="resetStatus" style="margin-top:14px"></p>
+      </form>
+    </div>
+  </section>
+
+  <div class="app-shell" id="appShell" hidden>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" data-brand-monogram>JG</div>
+        <div>
+          <strong data-product-name>PDF.RD</strong>
+          <span>Relatórios comerciais em PDF</span>
+          <small data-firm-name>Advogados Associados</small>
+        </div>
+      </div>
+
+      <div class="nav-tabs">
+        <button class="active" type="button" data-side-tab="report">Relatório</button>
+        <button type="button" data-side-tab="history">Histórico</button>
+        <button type="button" data-side-tab="brand">Marca</button>
+      </div>
+
+      <section class="side-panel" id="reportPanel">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v11m0-11 4 4m-4-4-4 4M5 14v4a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <b>Enviar planilha</b>
+          <p>Use arquivos .csv, .xlsx ou .xls do RD Station ou de qualquer base comercial.</p>
+        </label>
+        <input class="file-input" id="fileInput" type="file" accept=".csv,.xlsx,.xls">
+
+        <div class="field">
+          <label for="clientName">Cliente</label>
+          <input id="clientName" placeholder="Nome do cliente">
+        </div>
+        <div class="field">
+          <label for="reportPeriod">Período</label>
+          <input id="reportPeriod" placeholder="Ex.: Maio de 2026">
+        </div>
+        <div class="field">
+          <label for="reportModel">Modelo</label>
+          <select id="reportModel">
+            <option value="executivo">Executivo</option>
+            <option value="financeiro">Financeiro</option>
+            <option value="leads">Leads</option>
+            <option value="auditoria">Auditoria completa</option>
+          </select>
+        </div>
+        <button class="button full" id="exportPdf" type="button" disabled>Baixar PDF organizado</button>
+        <button class="button-muted full" id="printPdf" type="button" disabled>Imprimir PDF</button>
+        <button class="button-muted full" id="exportSheet" type="button" disabled>Baixar planilha organizada</button>
+        <button class="button-muted full" id="saveReport" type="button" disabled>Salvar no histórico</button>
+        <button class="button-muted full" id="shareReport" type="button" disabled>Compartilhar link</button>
+        <div class="share-box" id="shareBox" hidden>
+          <input id="shareUrl" readonly>
+          <button class="button" id="copyShare" type="button">Copiar</button>
+        </div>
+        <div class="status" id="status">Envie uma planilha para montar o relatório.</div>
+      </section>
+
+      <section class="side-panel" id="historyPanel" hidden>
+        <button class="button-muted full" id="refreshHistory" type="button">Atualizar histórico</button>
+        <div class="mini-list" id="historyList"></div>
+      </section>
+
+      <section class="side-panel" id="brandPanel" hidden>
+        <div class="field">
+          <label for="brandProduct">Produto</label>
+          <input id="brandProduct">
+        </div>
+        <div class="field">
+          <label for="brandFirm">Nome da marca</label>
+          <input id="brandFirm">
+        </div>
+        <div class="field">
+          <label for="brandMono">Monograma</label>
+          <input id="brandMono" maxlength="4">
+        </div>
+        <div class="field">
+          <label for="brandPrimary">Cor principal</label>
+          <input id="brandPrimary" type="color">
+        </div>
+        <div class="field">
+          <label for="brandAccent">Cor de destaque</label>
+          <input id="brandAccent" type="color">
+        </div>
+        <div class="field">
+          <label for="retentionDays">Retenção (dias)</label>
+          <input id="retentionDays" type="number" min="1" max="365">
+        </div>
+        <label class="check-row">
+          <input id="privacyMode" type="checkbox">
+          Ocultar contatos no relatório
+        </label>
+        <label class="check-row">
+          <input id="saveUploads" type="checkbox">
+          Salvar bases completas no histórico
+        </label>
+        <button class="button full" id="saveBranding" type="button">Salvar marca</button>
+        <div class="field" style="margin-top:18px">
+          <label for="currentPassword">Senha atual</label>
+          <input id="currentPassword" type="password" autocomplete="current-password">
+        </div>
+        <div class="field">
+          <label for="nextPassword">Nova senha</label>
+          <input id="nextPassword" type="password" autocomplete="new-password">
+        </div>
+        <button class="button-muted full" id="changePassword" type="button">Alterar senha</button>
+        <div class="status" id="passwordStatus"></div>
+        <button class="button-muted full" id="logoutButton" type="button">Sair</button>
+      </section>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Dashboard PDF.RD</h1>
+          <p>Revise a importação, confira os indicadores e entregue a planilha organizada em formato PDF.</p>
+        </div>
+        <div class="top-actions">
+          <a class="button-muted" href="/privacidade" target="_blank">LGPD</a>
+          <a class="button-muted" href="/termos" target="_blank">Termos</a>
+        </div>
+      </div>
+
+      <section class="workspace" id="workspace">
+        <div class="panel">
+          <h2>Mapeamento de colunas</h2>
+          <p>Quando a planilha vier diferente, ajuste aqui antes de baixar o PDF organizado.</p>
+          <div class="mapping-grid" id="mappingGrid"></div>
+        </div>
+        <div class="panel">
+          <h2>Operação</h2>
+          <p id="operationSummary">Nenhuma planilha importada ainda.</p>
+          <div class="share-box">
+            <input id="currentReportInfo" readonly value="Relatório ainda não salvo.">
+            <button class="button-danger" id="deleteReport" type="button" disabled>Excluir</button>
+          </div>
+        </div>
+      </section>
+
+      <article class="report" id="report">
+        <section class="cover">
+          <div>
+            <div class="eyebrow" id="reportEyebrow">Relatório executivo</div>
+            <h1 id="reportTitle">PDF.RD</h1>
+            <p id="reportIntro">Transforme uma planilha do RD Station em um material visual, claro e pronto para apresentar ao cliente.</p>
+          </div>
+          <div class="cover-panel">
+            <div class="cover-logo" aria-hidden="true">
+              <div>
+                <div class="jg-monogram" data-brand-monogram>JG</div>
+                <span class="jg-name" data-firm-name>Advogados Associados</span>
+              </div>
+            </div>
+            <strong id="coverClient">PDF.RD</strong>
+            <span id="coverMeta">Envie uma planilha para gerar os indicadores.</span>
+          </div>
+        </section>
+
+        <section class="section" id="emptyState">
+          <div class="empty">
+            <h2>Seu relatório vai aparecer aqui</h2>
+            <p>Depois do upload, o PDF.RD organiza os negócios, calcula indicadores, cria gráficos e monta a tabela final.</p>
+          </div>
+        </section>
+
+        <section class="section only-print">
+          <p>Relatório gerado pelo PDF.RD.</p>
+        </section>
+
+        <section class="section" id="summarySection" hidden>
+          <div class="section-title">
+            <div>
+              <h2>Resumo geral</h2>
+              <p>Indicadores principais calculados a partir da planilha enviada.</p>
+            </div>
+            <p id="fileMeta"></p>
+          </div>
+          <div class="kpi-grid" id="kpiGrid"></div>
+        </section>
+
+        <section class="section" id="insightsSection" hidden>
+          <div class="section-title">
+            <div>
+              <h2>Leitura para o cliente</h2>
+              <p>Uma interpretação direta dos principais pontos do funil.</p>
+            </div>
+          </div>
+          <div class="insights" id="insights"></div>
+        </section>
+
+        <section class="section" id="chartsSection" hidden>
+          <div class="section-title">
+            <div>
+              <h2>Gráficos</h2>
+              <p>Distribuição dos negócios por status, etapa, origem e responsável.</p>
+            </div>
+          </div>
+          <div class="chart-grid">
+            <div class="chart-card">
+              <h3>Status dos negócios</h3>
+              <div class="chart-box"><canvas id="statusChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <h3>Etapas do funil</h3>
+              <div class="chart-box"><canvas id="stageChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <h3>Responsáveis</h3>
+              <div class="chart-box"><canvas id="ownerChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <h3>Fontes de captação</h3>
+              <div class="chart-box"><canvas id="sourceChart"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="tableSection" hidden>
+          <div class="section-title">
+            <div>
+              <h2>Base detalhada</h2>
+              <p>Principais informações de cada negócio importado.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Negócio</th>
+                  <th>Funil</th>
+                  <th>Etapa</th>
+                  <th>Status</th>
+                  <th>Valor</th>
+                  <th>Criado em</th>
+                  <th>Responsável</th>
+                  <th>Contato</th>
+                </tr>
+              </thead>
+              <tbody id="dealRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+    const state = {
+      user: null,
+      branding: {
+        productName: "PDF.RD",
+        firmName: "JG Advogados Associados",
+        monogram: "JG",
+        primaryColor: "#111111",
+        accentColor: "#caa85d",
+        paperColor: "#f5f1e8",
+        retentionDays: 30,
+        saveUploads: false,
+        privacyMode: true,
+        defaultModel: "executivo"
+      },
+      rows: [],
+      columns: [],
+      columnMap: {},
+      fileName: "",
+      activeReportId: null,
+      reports: []
+    };
+
+    const aliases = {
+      name: ["nome", "deal name", "negocio", "negócio", "lead", "cliente", "oportunidade", "titulo", "título"],
+      company: ["empresa", "companhia", "organizacao", "organização"],
+      funnel: ["funil de vendas", "funil", "pipeline"],
+      stage: ["etapa", "fase", "momento"],
+      state: ["estado", "status", "situacao", "situação"],
+      lossReason: ["motivo de perda", "motivo perda"],
+      amount: ["valor unico", "valor único", "valor", "valor da proposta", "ticket", "receita", "preco", "preço"],
+      recurring: ["valor recorrente", "recorrencia", "recorrência", "mensalidade", "mrr"],
+      createdDate: ["data de criacao", "data de criação", "criado em", "data cadastro", "data de cadastro", "entrada"],
+      closeDate: ["data de fechamento"],
+      source: ["fonte", "origem", "canal", "midia", "mídia"],
+      campaign: ["campanha"],
+      owner: ["responsavel", "responsável", "consultor", "vendedor", "atendente", "proprietario", "proprietário"],
+      products: ["produtos"],
+      contact: ["contatos", "contato", "pessoa", "nome do contato"],
+      email: ["email", "e-mail"],
+      phone: ["telefone", "celular", "whatsapp", "fone"]
+    };
+
+    const mappingLabels = {
+      name: "Nome do negócio",
+      funnel: "Funil",
+      stage: "Etapa",
+      state: "Status",
+      amount: "Valor único",
+      recurring: "Valor recorrente",
+      createdDate: "Data de criação",
+      source: "Fonte",
+      owner: "Responsável",
+      contact: "Contato",
+      email: "E-mail",
+      phone: "Telefone"
+    };
+
+    const palette = ["#111111", "#caa85d", "#706b62", "#9f5148", "#8f7b4f", "#3d3d3d", "#d8c79d", "#7d7468"];
+    const chartRefs = {};
+
+    function normalize(value) {
+      return String(value || "").trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
+
+    function text(value, fallback = "-") {
+      const clean = String(value || "").trim();
+      return clean || fallback;
+    }
+
+    function setStatus(message) {
+      $("#status").textContent = message;
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, {
+        credentials: "same-origin",
+        headers: options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {},
+        ...options,
+        body: options.body && !(options.body instanceof FormData) ? JSON.stringify(options.body) : options.body
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Não foi possível concluir a ação.");
+      return data;
+    }
+
+    function applyBranding() {
+      document.documentElement.style.setProperty("--primary", state.branding.primaryColor || "#111111");
+      document.documentElement.style.setProperty("--accent", state.branding.accentColor || "#caa85d");
+      document.documentElement.style.setProperty("--paper", state.branding.paperColor || "#f5f1e8");
+      $$("[data-product-name]").forEach((node) => node.textContent = state.branding.productName || "PDF.RD");
+      $$("[data-firm-name]").forEach((node) => node.textContent = state.branding.firmName || "Advogados Associados");
+      $$("[data-brand-monogram]").forEach((node) => node.textContent = state.branding.monogram || "JG");
+      $("#brandProduct").value = state.branding.productName || "";
+      $("#brandFirm").value = state.branding.firmName || "";
+      $("#brandMono").value = state.branding.monogram || "";
+      $("#brandPrimary").value = state.branding.primaryColor || "#111111";
+      $("#brandAccent").value = state.branding.accentColor || "#caa85d";
+      $("#retentionDays").value = state.branding.retentionDays || 30;
+      $("#saveUploads").checked = Boolean(state.branding.saveUploads);
+      $("#privacyMode").checked = Boolean(state.branding.privacyMode);
+      $("#reportModel").value = state.branding.defaultModel || "executivo";
+    }
+
+    async function bootstrap() {
+      if (window.PDFRD_BOOT) {
+        state.branding = window.PDFRD_BOOT.branding;
+        applyBranding();
+        showApp(true);
+        document.body.classList.add("print-mode");
+        loadReportData(window.PDFRD_BOOT.report);
+        return;
+      }
+
+      if (location.pathname.startsWith("/reset/")) {
+        applyBranding();
+        showApp(false);
+        showAuthForm("reset");
+        return;
+      }
+
+      if (location.pathname.startsWith("/shared/")) {
+        const token = location.pathname.split("/").pop();
+        const data = await api(`/api/public/report/${token}`);
+        state.branding = data.branding;
+        applyBranding();
+        showApp(true);
+        $("#workspace").hidden = true;
+        $$(".sidebar, .topbar").forEach((node) => node.hidden = true);
+        loadReportData(data.report);
+        return;
+      }
+
+      const me = await api("/api/me");
+      state.branding = me.branding || state.branding;
+      applyBranding();
+      if (me.user) {
+        state.user = me.user;
+        showApp(true);
+        await loadHistory();
+      } else {
+        showApp(false);
+      }
+    }
+
+    function showApp(isAuthenticated) {
+      $("#authPage").hidden = isAuthenticated;
+      $("#appShell").hidden = !isAuthenticated;
+    }
+
+    function showAuthForm(name) {
+      $$("[data-auth-form]").forEach((form) => {
+        form.hidden = form.dataset.authForm !== name;
+      });
+      ["loginStatus", "signupStatus", "forgotStatus", "resetStatus"].forEach((id) => {
+        const node = $(`#${id}`);
+        if (node) node.textContent = "";
+      });
+    }
+
+    function detectDelimiter(textContent) {
+      const lines = textContent.split(/\r?\n/).filter(Boolean);
+      const sample = lines[0] && lines[0].startsWith("sep=") ? lines[1] : lines[0];
+      return [",", ";", "\t"].map((delimiter) => ({
+        delimiter,
+        count: (sample.match(new RegExp(delimiter === "\t" ? "\\t" : "\\" + delimiter, "g")) || []).length
+      })).sort((a, b) => b.count - a.count)[0].delimiter;
+    }
+
+    function splitCsvLine(line, delimiter) {
+      const cells = [];
+      let cell = "";
+      let quoted = false;
+      for (let index = 0; index < line.length; index++) {
+        const char = line[index];
+        const next = line[index + 1];
+        if (char === '"' && next === '"') {
+          cell += '"';
+          index++;
+        } else if (char === '"') quoted = !quoted;
+        else if (char === delimiter && !quoted) {
+          cells.push(cell);
+          cell = "";
+        } else cell += char;
+      }
+      cells.push(cell);
+      return cells;
+    }
+
+    function parseCsv(textContent) {
+      const cleaned = textContent.replace(/^\uFEFF/, "").replace(/^sep=.*\r?\n/i, "");
+      const delimiter = detectDelimiter(textContent);
+      const lines = cleaned.split(/\r?\n/).filter((line) => line.trim());
+      const headers = splitCsvLine(lines.shift() || "", delimiter).map((header) => header.trim());
+      return lines.map((line) => {
+        const cells = splitCsvLine(line, delimiter);
+        return headers.reduce((row, header, index) => {
+          row[header] = cells[index] || "";
+          return row;
+        }, {});
+      });
+    }
+
+    async function parseFile(file) {
+      const extension = file.name.split(".").pop().toLowerCase();
+      if (extension === "csv") return parseCsv(await file.text());
+      if (!window.XLSX) throw new Error("Biblioteca de planilhas não carregou.");
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
+      return XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: "" });
+    }
+
+    function detectColumnMap(columns) {
+      return Object.keys(mappingLabels).reduce((map, key) => {
+        const desired = aliases[key].map(normalize);
+        map[key] = columns.find((column) => desired.includes(normalize(column))) || "";
+        return map;
+      }, {});
+    }
+
+    function renderMapping() {
+      const options = ['<option value="">Não usar</option>'].concat(state.columns.map((column) => `<option value="${escapeHtml(column)}">${escapeHtml(column)}</option>`)).join("");
+      $("#mappingGrid").innerHTML = Object.entries(mappingLabels).map(([key, label]) => `
+        <div class="field dark">
+          <label>${label}</label>
+          <select data-map-key="${key}">${options}</select>
+        </div>
+      `).join("");
+      $$("[data-map-key]").forEach((select) => {
+        select.value = state.columnMap[select.dataset.mapKey] || "";
+        select.addEventListener("change", () => {
+          state.columnMap[select.dataset.mapKey] = select.value;
+          renderReport();
+        });
+      });
+    }
+
+    function findValue(row, key) {
+      const mapped = state.columnMap[key];
+      if (mapped && Object.prototype.hasOwnProperty.call(row, mapped)) return row[mapped];
+      const desired = (aliases[key] || []).map(normalize);
+      const match = Object.keys(row).find((column) => desired.includes(normalize(column)));
+      return match ? row[match] : "";
+    }
+
+    function parseCurrency(value) {
+      if (typeof value === "number") return value;
+      const clean = String(value || "").replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(,|$))/g, "").replace(",", ".");
+      const parsed = Number(clean);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function parseDate(value) {
+      if (value instanceof Date) return value;
+      const clean = String(value || "").trim();
+      const br = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (br) return new Date(Number(br[3]), Number(br[2]) - 1, Number(br[1]));
+      const date = new Date(clean);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function formatMoney(value) {
+      return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function formatDate(value) {
+      const date = parseDate(value);
+      return date ? date.toLocaleDateString("pt-BR") : "-";
+    }
+
+    function countBy(rows, key) {
+      return rows.reduce((acc, row) => {
+        const label = text(findValue(row, key), "Não informado");
+        acc[label] = (acc[label] || 0) + 1;
+        return acc;
+      }, {});
+    }
+
+    function topEntries(map, limit = 8) {
+      return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, limit);
+    }
+
+    function computeStats(rows) {
+      const total = rows.length;
+      const totalValue = rows.reduce((sum, row) => sum + parseCurrency(findValue(row, "amount")), 0);
+      const recurringValue = rows.reduce((sum, row) => sum + parseCurrency(findValue(row, "recurring")), 0);
+      const won = rows.filter((row) => normalize(findValue(row, "state")).includes("vend")).length;
+      const lost = rows.filter((row) => normalize(findValue(row, "state")).includes("perd")).length;
+      const withContact = rows.filter((row) => text(findValue(row, "contact"), "") || text(findValue(row, "email"), "") || text(findValue(row, "phone"), "")).length;
+      const dates = rows.map((row) => parseDate(findValue(row, "createdDate"))).filter(Boolean).sort((a, b) => a - b);
+      return {
+        total, totalValue, recurringValue, won, lost, withContact,
+        conversion: total ? Math.round((won / total) * 100) : 0,
+        firstDate: dates[0],
+        lastDate: dates[dates.length - 1]
+      };
+    }
+
+    function renderReport() {
+      if (!state.rows.length) return;
+      const stats = computeStats(state.rows);
+      const model = $("#reportModel").value;
+      const modelTitle = {
+        executivo: "Relatório executivo",
+        financeiro: "Relatório financeiro",
+        leads: "Relatório de leads",
+        auditoria: "Relatório de auditoria"
+      }[model] || "Relatório executivo";
+      const client = text($("#clientName").value, "Cliente");
+      const period = text($("#reportPeriod").value, stats.firstDate && stats.lastDate ? `${stats.firstDate.toLocaleDateString("pt-BR")} a ${stats.lastDate.toLocaleDateString("pt-BR")}` : "Período não informado");
+
+      $("#reportEyebrow").textContent = modelTitle;
+      $("#reportTitle").textContent = `${modelTitle} - ${client}`;
+      $("#reportIntro").textContent = introForModel(model);
+      $("#coverClient").textContent = client;
+      $("#coverMeta").textContent = `${period} | ${stats.total} negócios analisados`;
+      $("#fileMeta").textContent = state.fileName;
+      $("#operationSummary").textContent = `${stats.total} registros, ${formatMoney(stats.totalValue)} em valor único, ${stats.conversion}% de conversão.`;
+      renderKpis(stats);
+      renderInsights(stats);
+      renderCharts();
+      renderTable();
+      ["emptyState"].forEach((id) => $(`#${id}`).hidden = true);
+      ["summarySection", "insightsSection", "chartsSection", "tableSection"].forEach((id) => $(`#${id}`).hidden = false);
+      $("#saveReport").disabled = false;
+      $("#exportSheet").disabled = false;
+      $("#exportPdf").disabled = false;
+      $("#printPdf").disabled = false;
+      $("#shareReport").disabled = false;
+      setStatus(`${state.rows.length} registro(s) organizados. Baixe o PDF final ou revise o mapeamento das colunas.`);
+    }
+
+    function introForModel(model) {
+      return {
+        executivo: "Análise dos negócios importados do RD Station CRM, com visão de funil, valores, responsáveis e oportunidades de melhoria.",
+        financeiro: "Visão focada em valores únicos, recorrência, vendas ganhas e previsibilidade comercial.",
+        leads: "Leitura voltada para captação, origem dos leads, contatos identificados e evolução no funil.",
+        auditoria: "Conferência ampla da base importada, incluindo status, responsáveis, etapas, contatos e detalhes operacionais."
+      }[model] || "Análise dos negócios importados do RD Station CRM.";
+    }
+
+    function renderKpis(stats) {
+      const items = [
+        ["Negócios", stats.total.toLocaleString("pt-BR"), `${stats.withContact} com contato identificado`],
+        ["Valor único", formatMoney(stats.totalValue), "Soma dos valores únicos informados"],
+        ["Valor recorrente", formatMoney(stats.recurringValue), "Soma dos valores recorrentes informados"],
+        ["Conversão", `${stats.conversion}%`, `${stats.won} vendidos e ${stats.lost} perdidos`]
+      ];
+      $("#kpiGrid").innerHTML = items.map(([label, value, hint]) => `<div class="kpi"><span>${label}</span><strong>${value}</strong><small>${hint}</small></div>`).join("");
+    }
+
+    function renderInsights(stats) {
+      const stageTop = topEntries(countBy(state.rows, "stage"), 1)[0] || ["Não informado", 0];
+      const ownerTop = topEntries(countBy(state.rows, "owner"), 1)[0] || ["Não informado", 0];
+      const sourceTop = topEntries(countBy(state.rows, "source"), 1)[0] || ["Não informado", 0];
+      const insights = [
+        ["Funil", `A etapa com mais negócios é "${stageTop[0]}", concentrando ${stageTop[1]} registro(s).`],
+        ["Captação", `A fonte mais presente é "${sourceTop[0]}". Esse dado ajuda a priorizar campanhas e canais.`],
+        ["Operação", `O responsável com mais registros é "${ownerTop[0]}". A base mostra ${stats.total} negócio(s), com ${stats.conversion}% de conversão.`]
+      ];
+      $("#insights").innerHTML = insights.map(([title, body]) => `<div class="insight"><b>${title}</b><p>${body}</p></div>`).join("");
+    }
+
+    function renderChart(id, type, labels, values) {
+      if (chartRefs[id]) chartRefs[id].destroy();
+      chartRefs[id] = new Chart($(`#${id}`), {
+        type,
+        data: { labels, datasets: [{ data: values, backgroundColor: labels.map((_, index) => palette[index % palette.length]), borderColor: "#fff", borderWidth: type === "bar" ? 0 : 2, borderRadius: type === "bar" ? 6 : 0 }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: type !== "bar", position: "bottom", labels: { boxWidth: 12, color: "#3d3d3d" } } },
+          scales: type === "bar" ? { x: { ticks: { color: "#596254" }, grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0, color: "#596254" }, grid: { color: "#eee8dd" } } } : {}
+        }
+      });
+    }
+
+    function renderCharts() {
+      [["statusChart", "doughnut", "state"], ["stageChart", "bar", "stage"], ["ownerChart", "bar", "owner"], ["sourceChart", "doughnut", "source"]].forEach(([id, type, key]) => {
+        const entries = topEntries(countBy(state.rows, key));
+        renderChart(id, type, entries.map(([label]) => label), entries.map(([, value]) => value));
+      });
+    }
+
+    function renderTable() {
+      $("#dealRows").innerHTML = state.rows.map((row) => {
+        const stateValue = text(findValue(row, "state"), "Não informado");
+        const lostClass = normalize(stateValue).includes("perd") ? " lost" : "";
+        const contact = state.branding.privacyMode ? "Oculto por privacidade" : [findValue(row, "contact"), findValue(row, "email"), findValue(row, "phone")].map((item) => text(item, "")).filter(Boolean).join("<br>");
+        return `<tr>
+          <td><strong>${escapeHtml(text(findValue(row, "name")))}</strong></td>
+          <td>${escapeHtml(text(findValue(row, "funnel")))}</td>
+          <td>${escapeHtml(text(findValue(row, "stage")))}</td>
+          <td><span class="pill${lostClass}">${escapeHtml(stateValue)}</span></td>
+          <td>${formatMoney(parseCurrency(findValue(row, "amount")))}</td>
+          <td>${formatDate(findValue(row, "createdDate"))}</td>
+          <td>${escapeHtml(text(findValue(row, "owner")))}</td>
+          <td>${contact || "-"}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function cleanFileName(value) {
+      return normalize(value || "planilha").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "planilha";
+    }
+
+    function buildIssues(row) {
+      const issues = [];
+      if (!text(findValue(row, "name"), "")) issues.push("Sem nome do lead/negócio");
+      if (!text(findValue(row, "stage"), "")) issues.push("Sem etapa");
+      if (!text(findValue(row, "state"), "")) issues.push("Sem status");
+      if (!text(findValue(row, "owner"), "")) issues.push("Sem responsável");
+      if (!text(findValue(row, "contact"), "") && !text(findValue(row, "email"), "") && !text(findValue(row, "phone"), "")) issues.push("Sem contato");
+      if (!parseCurrency(findValue(row, "amount")) && !parseCurrency(findValue(row, "recurring"))) issues.push("Sem valor");
+      return issues;
+    }
+
+    function buildCleanRows() {
+      return state.rows.map((row, index) => {
+        const issues = buildIssues(row);
+        const amount = parseCurrency(findValue(row, "amount"));
+        const recurring = parseCurrency(findValue(row, "recurring"));
+        const contactParts = [findValue(row, "contact"), findValue(row, "email"), findValue(row, "phone")].map((item) => text(item, "")).filter(Boolean);
+        return {
+          "ID": index + 1,
+          "Lead / Negócio": text(findValue(row, "name")),
+          "Contato principal": contactParts.join(" | ") || "-",
+          "E-mail": text(findValue(row, "email")),
+          "Telefone": text(findValue(row, "phone")),
+          "Funil": text(findValue(row, "funnel")),
+          "Etapa": text(findValue(row, "stage")),
+          "Status": text(findValue(row, "state")),
+          "Valor único": amount,
+          "Valor recorrente": recurring,
+          "Valor total analisado": amount + recurring,
+          "Data de criação": formatDate(findValue(row, "createdDate")),
+          "Fonte": text(findValue(row, "source")),
+          "Responsável": text(findValue(row, "owner")),
+          "Qualidade do registro": issues.length ? "Revisar" : "Completo",
+          "Pendências": issues.join("; ") || "Sem pendências"
+        };
+      });
+    }
+
+    function rowsFromCountMap(title, map) {
+      return [[title, "Quantidade"]].concat(topEntries(map, 50).map(([label, value]) => [label, value]));
+    }
+
+    function appendSheet(workbook, sheetName, data, widths) {
+      const worksheet = Array.isArray(data[0]) ? XLSX.utils.aoa_to_sheet(data) : XLSX.utils.json_to_sheet(data);
+      worksheet["!cols"] = widths || [];
+      XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+    }
+
+    function exportCleanSpreadsheet() {
+      if (!state.rows.length) return;
+      if (!window.XLSX) {
+        setStatus("Biblioteca de planilhas não carregou. Recarregue a página e tente novamente.");
+        return;
+      }
+
+      const stats = computeStats(state.rows);
+      const cleanRows = buildCleanRows();
+      const pendingRows = cleanRows.filter((row) => row["Qualidade do registro"] === "Revisar");
+      const workbook = XLSX.utils.book_new();
+      appendSheet(workbook, "Base organizada", cleanRows, [
+        { wch: 8 }, { wch: 34 }, { wch: 42 }, { wch: 28 }, { wch: 18 }, { wch: 20 },
+        { wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 16 },
+        { wch: 22 }, { wch: 24 }, { wch: 20 }, { wch: 42 }
+      ]);
+      appendSheet(workbook, "Resumo", [
+        ["Indicador", "Valor"],
+        ["Cliente", text($("#clientName").value, "Cliente")],
+        ["Arquivo original", state.fileName],
+        ["Registros analisados", stats.total],
+        ["Valor único total", stats.totalValue],
+        ["Valor recorrente total", stats.recurringValue],
+        ["Registros com contato", stats.withContact],
+        ["Conversão estimada", `${stats.conversion}%`],
+        ["Registros para revisar", pendingRows.length],
+        ["Período identificado", stats.firstDate && stats.lastDate ? `${stats.firstDate.toLocaleDateString("pt-BR")} a ${stats.lastDate.toLocaleDateString("pt-BR")}` : "Não identificado"]
+      ], [{ wch: 28 }, { wch: 36 }]);
+      appendSheet(workbook, "Por etapa", rowsFromCountMap("Etapa", countBy(state.rows, "stage")), [{ wch: 32 }, { wch: 14 }]);
+      appendSheet(workbook, "Por origem", rowsFromCountMap("Origem", countBy(state.rows, "source")), [{ wch: 32 }, { wch: 14 }]);
+      appendSheet(workbook, "Por responsável", rowsFromCountMap("Responsável", countBy(state.rows, "owner")), [{ wch: 32 }, { wch: 14 }]);
+      appendSheet(workbook, "Pendências", pendingRows.length ? pendingRows : [{ "Pendências": "Nenhum registro pendente de revisão." }], [{ wch: 8 }, { wch: 34 }, { wch: 42 }, { wch: 28 }, { wch: 18 }, { wch: 20 }, { wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 22 }, { wch: 24 }, { wch: 20 }, { wch: 42 }]);
+
+      const client = cleanFileName($("#clientName").value || "cliente");
+      XLSX.writeFile(workbook, `planilha-organizada-${client}.xlsx`);
+      setStatus("Planilha organizada gerada para download.");
+    }
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char]));
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      try {
+        setStatus("Lendo a planilha e organizando os dados...");
+        state.fileName = file.name;
+        state.rows = (await parseFile(file)).filter((row) => Object.values(row).some((value) => String(value || "").trim()));
+        if (!state.rows.length) throw new Error("A planilha não possui registros úteis.");
+        state.columns = Object.keys(state.rows[0]);
+        state.columnMap = detectColumnMap(state.columns);
+        state.activeReportId = null;
+        $("#currentReportInfo").value = "Relatório ainda não salvo.";
+        $("#shareBox").hidden = true;
+        renderMapping();
+        renderReport();
+      } catch (error) {
+        console.error(error);
+        setStatus(error.message || "Não foi possível ler a planilha.");
+      }
+    }
+
+    async function saveCurrentReport() {
+      if (!state.rows.length) return null;
+      const stats = computeStats(state.rows);
+      const payload = {
+        clientName: text($("#clientName").value, "Cliente"),
+        period: $("#reportPeriod").value,
+        fileName: state.fileName,
+        model: $("#reportModel").value,
+        columnMap: state.columnMap,
+        stats,
+        rows: state.rows
+      };
+      const report = await api("/api/reports", { method: "POST", body: payload });
+      state.activeReportId = report.id;
+      $("#currentReportInfo").value = `Salvo em ${new Date(report.createdAt).toLocaleString("pt-BR")}`;
+      $("#deleteReport").disabled = false;
+      $("#shareReport").disabled = false;
+      await loadHistory();
+      return report;
+    }
+
+    async function ensureSaved() {
+      if (state.activeReportId) return state.activeReportId;
+      const report = await saveCurrentReport();
+      return report && report.id;
+    }
+
+    function exportBrowserPdf() {
+      if (!state.rows.length) return;
+      if (!window.html2pdf) {
+        setStatus("Biblioteca de PDF não carregou. Use Imprimir PDF e escolha Salvar como PDF.");
+        window.setTimeout(() => window.print(), 80);
+        return;
+      }
+
+      const client = cleanFileName($("#clientName").value || "cliente");
+      const report = $("#report");
+      $("#exportPdf").disabled = true;
+      document.body.classList.add("exporting-pdf");
+      setStatus("Gerando PDF organizado...");
+
+      const options = {
+        margin: [8, 8, 8, 8],
+        filename: `relatorio-organizado-${client}.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#f5f1e8" },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css", "legacy"], avoid: [".kpi", ".insight", ".chart-card", "tr"] }
+      };
+
+      html2pdf().set(options).from(report).save()
+        .then(() => setStatus("PDF organizado gerado para download."))
+        .catch((error) => {
+          console.error(error);
+          setStatus("Não foi possível gerar o PDF automático. Use Imprimir PDF e escolha Salvar como PDF.");
+        })
+        .finally(() => {
+          document.body.classList.remove("exporting-pdf");
+          $("#exportPdf").disabled = false;
+        });
+    }
+
+    async function exportServerPdf() {
+      if (!state.rows.length) return;
+      try {
+        $("#exportPdf").disabled = true;
+        setStatus("Gerando PDF no servidor...");
+        const id = await ensureSaved();
+        const result = await api(`/api/reports/${id}/pdf`, { method: "POST" });
+        const link = document.createElement("a");
+        link.href = result.url;
+        link.download = "PDF-RD.pdf";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setStatus("PDF gerado e download iniciado.");
+      } catch (error) {
+        console.error(error);
+        setStatus(error.message || "Não foi possível gerar o PDF no servidor.");
+      } finally {
+        $("#exportPdf").disabled = false;
+      }
+    }
+
+    async function shareCurrentReport() {
+      try {
+        const id = await ensureSaved();
+        const result = await api(`/api/reports/${id}/share`, { method: "POST" });
+        $("#shareBox").hidden = false;
+        $("#shareUrl").value = result.url;
+        setStatus("Link de compartilhamento criado.");
+      } catch (error) {
+        setStatus(error.message || "Não foi possível compartilhar.");
+      }
+    }
+
+    async function loadHistory() {
+      state.reports = await api("/api/reports");
+      $("#historyList").innerHTML = state.reports.length ? state.reports.map((report) => `
+        <button class="history-item" type="button" data-report-id="${report.id}">
+          <b>${escapeHtml(report.clientName)}</b>
+          <span>${new Date(report.createdAt).toLocaleString("pt-BR")} · ${escapeHtml(report.fileName)}</span>
+        </button>
+      `).join("") : `<p style="color:rgba(255,250,240,.70)">Nenhum relatório salvo ainda.</p>`;
+      $$("[data-report-id]").forEach((button) => button.addEventListener("click", () => loadReport(button.dataset.reportId)));
+    }
+
+    async function loadReport(id) {
+      const report = await api(`/api/reports/${id}`);
+      loadReportData(report);
+      $("#currentReportInfo").value = `Salvo em ${new Date(report.createdAt).toLocaleString("pt-BR")}`;
+      $("#deleteReport").disabled = false;
+      $("#shareReport").disabled = false;
+      setPanel("report");
+    }
+
+    function loadReportData(report) {
+      state.activeReportId = report.id;
+      state.rows = report.rows || [];
+      state.fileName = report.fileName || "";
+      state.columnMap = report.columnMap || detectColumnMap(Object.keys(state.rows[0] || {}));
+      state.columns = Object.keys(state.rows[0] || {});
+      $("#clientName").value = report.clientName || "";
+      $("#reportPeriod").value = report.period || "";
+      $("#reportModel").value = report.model || state.branding.defaultModel || "executivo";
+      renderMapping();
+      renderReport();
+    }
+
+    function setPanel(panel) {
+      ["report", "history", "brand"].forEach((name) => {
+        $(`#${name}Panel`).hidden = name !== panel;
+        $(`[data-side-tab="${name}"]`).classList.toggle("active", name === panel);
+      });
+    }
+
+    function wireEvents() {
+      $$("[data-auth-target]").forEach((button) => {
+        button.addEventListener("click", () => showAuthForm(button.dataset.authTarget));
+      });
+
+      $("#loginForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+          const data = await api("/api/login", { method: "POST", body: { email: $("#loginEmail").value, password: $("#loginPassword").value } });
+          state.user = data.user;
+          $("#loginStatus").textContent = "";
+          showApp(true);
+          await loadHistory();
+        } catch (error) {
+          $("#loginStatus").textContent = error.message;
+        }
+      });
+
+      $("#signupForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+          const data = await api("/api/signup", { method: "POST", body: { name: $("#signupName").value, email: $("#signupEmail").value, password: $("#signupPassword").value } });
+          state.user = data.user;
+          $("#signupStatus").textContent = "";
+          showApp(true);
+          await loadHistory();
+        } catch (error) {
+          $("#signupStatus").textContent = error.message;
+        }
+      });
+
+      $("#forgotForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+          const data = await api("/api/forgot-password", { method: "POST", body: { email: $("#forgotEmail").value } });
+          $("#forgotStatus").textContent = data.devResetUrl ? `${data.message} Link local: ${data.devResetUrl}` : data.message;
+        } catch (error) {
+          $("#forgotStatus").textContent = error.message;
+        }
+      });
+
+      $("#resetForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        try {
+          const token = location.pathname.startsWith("/reset/") ? location.pathname.split("/").pop() : "";
+          const data = await api("/api/reset-password", { method: "POST", body: { token, password: $("#resetPassword").value } });
+          state.user = data.user;
+          $("#resetStatus").textContent = data.message || "Senha alterada com sucesso.";
+          showApp(true);
+          await loadHistory();
+        } catch (error) {
+          $("#resetStatus").textContent = error.message;
+        }
+      });
+
+      $$("[data-side-tab]").forEach((button) => button.addEventListener("click", () => setPanel(button.dataset.sideTab)));
+      $("#fileInput").addEventListener("change", (event) => handleFile(event.target.files[0]));
+      $("#saveReport").addEventListener("click", async () => { await saveCurrentReport(); setStatus("Relatório salvo no histórico."); });
+      $("#exportSheet").addEventListener("click", exportCleanSpreadsheet);
+      $("#exportPdf").addEventListener("click", exportBrowserPdf);
+      $("#printPdf").addEventListener("click", () => { setStatus("Abrindo impressão. Escolha Salvar como PDF."); window.setTimeout(() => window.print(), 80); });
+      $("#shareReport").addEventListener("click", shareCurrentReport);
+      $("#copyShare").addEventListener("click", async () => { await navigator.clipboard.writeText($("#shareUrl").value); setStatus("Link copiado."); });
+      $("#refreshHistory").addEventListener("click", loadHistory);
+      $("#reportModel").addEventListener("change", renderReport);
+      ["clientName", "reportPeriod"].forEach((id) => $(`#${id}`).addEventListener("input", renderReport));
+      $("#deleteReport").addEventListener("click", async () => {
+        if (!state.activeReportId || !confirm("Excluir este relatório do histórico?")) return;
+        await api(`/api/reports/${state.activeReportId}`, { method: "DELETE" });
+        state.activeReportId = null;
+        $("#deleteReport").disabled = true;
+        $("#shareReport").disabled = true;
+        $("#currentReportInfo").value = "Relatório excluído.";
+        await loadHistory();
+      });
+
+      $("#saveBranding").addEventListener("click", async () => {
+        state.branding = await api("/api/branding", { method: "PUT", body: {
+          productName: $("#brandProduct").value,
+          firmName: $("#brandFirm").value,
+          monogram: $("#brandMono").value,
+          primaryColor: $("#brandPrimary").value,
+          accentColor: $("#brandAccent").value,
+          retentionDays: Number($("#retentionDays").value || 30),
+          saveUploads: $("#saveUploads").checked,
+          privacyMode: $("#privacyMode").checked,
+          defaultModel: $("#reportModel").value
+        }});
+        applyBranding();
+        renderReport();
+        setStatus("Identidade visual salva.");
+      });
+
+      $("#changePassword").addEventListener("click", async () => {
+        try {
+          const data = await api("/api/change-password", { method: "POST", body: { currentPassword: $("#currentPassword").value, nextPassword: $("#nextPassword").value } });
+          $("#currentPassword").value = "";
+          $("#nextPassword").value = "";
+          $("#passwordStatus").textContent = data.message || "Senha alterada com sucesso.";
+        } catch (error) {
+          $("#passwordStatus").textContent = error.message;
+        }
+      });
+
+      $("#logoutButton").addEventListener("click", async () => {
+        await api("/api/logout", { method: "POST" });
+        location.reload();
+      });
+
+      const dropzone = $("#dropzone");
+      ["dragenter", "dragover"].forEach((eventName) => dropzone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropzone.classList.add("dragging");
+      }));
+      ["dragleave", "drop"].forEach((eventName) => dropzone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropzone.classList.remove("dragging");
+      }));
+      dropzone.addEventListener("drop", (event) => handleFile(event.dataTransfer.files[0]));
+    }
+
+    wireEvents();
+    bootstrap().catch((error) => {
+      console.error(error);
+      $("#loginStatus").textContent = error.message || "Não foi possível iniciar o PDF.RD.";
+      showApp(false);
+    });
+  </script>
+</body>
+</html>

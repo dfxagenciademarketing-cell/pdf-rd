@@ -1,0 +1,13 @@
+{
+  "name": "pdf-rd",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PDF.RD - relatórios em PDF a partir de planilhas do RD Station CRM.",
+  "main": "serve-pdf-rd.cjs",
+  "scripts": {
+    "start": "node serve-pdf-rd.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: pdf-rd
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_DIR
+        value: /var/data/pdf-rd
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: PDFRD_ADMIN_EMAIL
+        sync: false
+      - key: PDFRD_ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_HOURS
+        value: 8
+      - key: MAX_UPLOAD_MB
+        value: 15
+      - key: RESEND_API_KEY
+        sync: false
+      - key: PASSWORD_RESET_FROM
+        sync: false
+    disk:
+      name: pdf-rd-data
+      mountPath: /var/data
+      sizeGB: 1
