@@ -795,7 +795,8 @@
       columnMap: {},
       fileName: "",
       activeReportId: null,
-      reports: []
+      reports: [],
+      authRequired: true
     };
 
     const aliases = {
@@ -910,7 +911,14 @@
 
       const me = await api("/api/me");
       state.branding = me.branding || state.branding;
+      state.authRequired = me.authRequired !== false;
       applyBranding();
+      configureAuthMode();
+      if (!state.authRequired) {
+        state.user = me.user;
+        showApp(true);
+        return;
+      }
       if (me.user) {
         state.user = me.user;
         showApp(true);
@@ -923,6 +931,29 @@
     function showApp(isAuthenticated) {
       $("#authPage").hidden = isAuthenticated;
       $("#appShell").hidden = !isAuthenticated;
+    }
+
+    function configureAuthMode() {
+      const publicMode = !state.authRequired;
+      const historyTab = $('[data-side-tab="history"]');
+      if (historyTab) historyTab.hidden = publicMode;
+      const brandTab = $('[data-side-tab="brand"]');
+      if (brandTab) brandTab.hidden = publicMode;
+      ["saveReport", "shareReport", "logoutButton", "changePassword"].forEach((id) => {
+        const node = $(`#${id}`);
+        if (node) node.hidden = publicMode;
+      });
+      ["currentPassword", "nextPassword", "passwordStatus"].forEach((id) => {
+        const node = $(`#${id}`);
+        if (node) {
+          const field = node.closest(".field") || node;
+          field.hidden = publicMode;
+        }
+      });
+      if (publicMode) {
+        $("#currentReportInfo").value = "Modo livre: baixe o PDF ao finalizar.";
+        setStatus("Envie uma planilha para organizar os dados e baixar o PDF.");
+      }
     }
 
     function showAuthForm(name) {
@@ -1098,11 +1129,11 @@
       renderTable();
       ["emptyState"].forEach((id) => $(`#${id}`).hidden = true);
       ["summarySection", "insightsSection", "chartsSection", "tableSection"].forEach((id) => $(`#${id}`).hidden = false);
-      $("#saveReport").disabled = false;
+      $("#saveReport").disabled = !state.authRequired;
       $("#exportSheet").disabled = false;
       $("#exportPdf").disabled = false;
       $("#printPdf").disabled = false;
-      $("#shareReport").disabled = false;
+      $("#shareReport").disabled = !state.authRequired;
       setStatus(`${state.rows.length} registro(s) organizados. Baixe o PDF final ou revise o mapeamento das colunas.`);
     }
 
@@ -1420,6 +1451,7 @@
     }
 
     function setPanel(panel) {
+      if (!state.authRequired && (panel === "history" || panel === "brand")) panel = "report";
       ["report", "history", "brand"].forEach((name) => {
         $(`#${name}Panel`).hidden = name !== panel;
         $(`[data-side-tab="${name}"]`).classList.toggle("active", name === panel);

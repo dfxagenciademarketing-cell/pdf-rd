@@ -11,6 +11,8 @@ services:
         value: 22
       - key: HOST
         value: 0.0.0.0
+      - key: AUTH_REQUIRED
+        value: false
       - key: DATA_DIR
         value: /var/data/pdf-rd
       - key: PUBLIC_BASE_URL

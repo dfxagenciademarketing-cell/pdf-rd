@@ -17,6 +17,7 @@ const storeFile = path.join(dataDir, "store.json");
 const sessionHours = Number(process.env.SESSION_HOURS || 8);
 const maxBodySize = Number(process.env.MAX_UPLOAD_MB || 15) * 1024 * 1024;
 const isSecureCookie = baseUrl.startsWith("https://");
+const authRequired = process.env.AUTH_REQUIRED === "true";
 const loginAttempts = new Map();
 const printTokens = new Map();
 
@@ -153,6 +154,13 @@ function parseCookies(request) {
 
 async function currentUser(request) {
   const store = await readStore();
+  if (!authRequired) {
+    return {
+      store,
+      user: { id: "public-session", name: "Visitante", email: "", role: "guest" },
+      sessionId: null
+    };
+  }
   const sessionId = parseCookies(request).pdfrd_session;
   const session = sessionId && store.sessions[sessionId];
   if (!session || new Date(session.expiresAt) < new Date()) return { store, user: null, sessionId: null };
@@ -476,7 +484,7 @@ async function handleApi(request, response, url) {
   }
 
   if (request.method === "GET" && url.pathname === "/api/me") {
-    json(response, 200, { user: auth.user ? publicUser(auth.user) : null, branding: auth.store.branding });
+    json(response, 200, { user: auth.user ? publicUser(auth.user) : null, branding: auth.store.branding, authRequired });
     return;
   }
 
@@ -783,7 +791,7 @@ async function cleanupExpiredReports() {
 
 function validateRuntimeConfig() {
   const publicHost = host === "0.0.0.0" || host === "::";
-  if (publicHost && !process.env.PDFRD_ADMIN_PASSWORD) {
+  if (authRequired && publicHost && !process.env.PDFRD_ADMIN_PASSWORD) {
     throw new Error("Defina PDFRD_ADMIN_PASSWORD antes de expor o servidor publicamente.");
   }
   if (publicHost && !baseUrl.startsWith("https://")) {
