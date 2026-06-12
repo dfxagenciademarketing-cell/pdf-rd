@@ -45,11 +45,12 @@ const defaultStore = {
   resetTokens: {},
   branding: {
     productName: "PDF.RD",
-    firmName: "JG Advogados Associados",
-    monogram: "JG",
+    firmName: "Sua marca",
+    monogram: "PR",
     primaryColor: "#111111",
     accentColor: "#caa85d",
     paperColor: "#f5f1e8",
+    logoDataUrl: "",
     retentionDays: 30,
     saveUploads: false,
     privacyMode: true,
@@ -498,7 +499,7 @@ async function handleApi(request, response, url) {
       const body = await readJson(request);
       auth.store.branding = {
         ...auth.store.branding,
-        ...pick(body, ["productName", "firmName", "monogram", "primaryColor", "accentColor", "paperColor", "retentionDays", "saveUploads", "privacyMode", "defaultModel"])
+        ...pick(body, ["productName", "firmName", "monogram", "primaryColor", "accentColor", "paperColor", "logoDataUrl", "retentionDays", "saveUploads", "privacyMode", "defaultModel"])
       };
       await writeStore(auth.store);
       json(response, 200, auth.store.branding);

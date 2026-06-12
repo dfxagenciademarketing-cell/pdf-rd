@@ -135,6 +135,20 @@
       letter-spacing: -.08em;
     }
 
+    .brand-mark img,
+    .cover-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .brand-mark.has-image {
+      padding: 4px;
+      font-size: 0;
+      letter-spacing: 0;
+    }
+
     .brand strong { display: block; font-size: 22px; line-height: 1; }
     .brand span, .brand small { display: block; margin-top: 4px; color: rgba(255, 250, 240, .68); font-size: 13px; }
     .brand small { font-family: Georgia, "Times New Roman", serif; font-size: 12px; }
@@ -360,6 +374,10 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, .18);
     }
 
+    .cover-logo.has-image {
+      height: 128px;
+    }
+
     .jg-monogram {
       width: 86px;
       height: 86px;
@@ -449,11 +467,11 @@
     <div class="auth-hero">
       <div>
         <div class="brand">
-          <div class="brand-mark" data-brand-monogram>JG</div>
+          <div class="brand-mark" data-brand-mark data-brand-monogram>PR</div>
           <div>
             <strong data-product-name>PDF.RD</strong>
             <span>Relatórios comerciais em PDF</span>
-            <small data-firm-name>Advogados Associados</small>
+            <small data-firm-name>Sua marca</small>
           </div>
         </div>
         <h1>Planilhas do RD em relatórios prontos para cliente.</h1>
@@ -531,11 +549,11 @@
   <div class="app-shell" id="appShell" hidden>
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-mark" data-brand-monogram>JG</div>
+        <div class="brand-mark" data-brand-mark data-brand-monogram>PR</div>
         <div>
           <strong data-product-name>PDF.RD</strong>
           <span>Relatórios comerciais em PDF</span>
-          <small data-firm-name>Advogados Associados</small>
+          <small data-firm-name>Sua marca</small>
         </div>
       </div>
 
@@ -571,6 +589,22 @@
             <option value="leads">Leads</option>
             <option value="auditoria">Auditoria completa</option>
           </select>
+        </div>
+        <div class="field">
+          <label for="quickFirm">Nome no PDF</label>
+          <input id="quickFirm" placeholder="Ex.: Sua empresa">
+        </div>
+        <div class="field">
+          <label for="quickLogo">Logo ou foto</label>
+          <input id="quickLogo" type="file" accept="image/*">
+        </div>
+        <div class="field">
+          <label for="quickPrimary">Cor principal</label>
+          <input id="quickPrimary" type="color">
+        </div>
+        <div class="field">
+          <label for="quickAccent">Cor de destaque</label>
+          <input id="quickAccent" type="color">
         </div>
         <button class="button full" id="exportPdf" type="button" disabled>Baixar PDF organizado</button>
         <button class="button-muted full" id="printPdf" type="button" disabled>Imprimir PDF</button>
@@ -675,8 +709,8 @@
           <div class="cover-panel">
             <div class="cover-logo" aria-hidden="true">
               <div>
-                <div class="jg-monogram" data-brand-monogram>JG</div>
-                <span class="jg-name" data-firm-name>Advogados Associados</span>
+                <div class="jg-monogram" data-brand-monogram>PR</div>
+                <span class="jg-name" data-firm-name>Sua marca</span>
               </div>
             </div>
             <strong id="coverClient">PDF.RD</strong>
@@ -780,11 +814,12 @@
       user: null,
       branding: {
         productName: "PDF.RD",
-        firmName: "JG Advogados Associados",
-        monogram: "JG",
+        firmName: "Sua marca",
+        monogram: "PR",
         primaryColor: "#111111",
         accentColor: "#caa85d",
         paperColor: "#f5f1e8",
+        logoDataUrl: "",
         retentionDays: 30,
         saveUploads: false,
         privacyMode: true,
@@ -850,6 +885,49 @@
       $("#status").textContent = message;
     }
 
+    function monogramFromName(name) {
+      const words = String(name || "").trim().split(/\s+/).filter(Boolean);
+      return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || "PR").slice(0, 2)).toUpperCase();
+    }
+
+    function saveLocalBranding() {
+      try {
+        localStorage.setItem("pdfrd_branding", JSON.stringify({
+          firmName: state.branding.firmName,
+          monogram: state.branding.monogram,
+          primaryColor: state.branding.primaryColor,
+          accentColor: state.branding.accentColor,
+          logoDataUrl: state.branding.logoDataUrl
+        }));
+      } catch {}
+    }
+
+    function loadLocalBranding() {
+      try {
+        const local = JSON.parse(localStorage.getItem("pdfrd_branding") || "{}");
+        if (local && typeof local === "object") state.branding = { ...state.branding, ...local };
+      } catch {}
+    }
+
+    function updateBranding(patch, options = {}) {
+      state.branding = { ...state.branding, ...patch };
+      if (patch.firmName && !options.keepMonogram && !patch.monogram) {
+        state.branding.monogram = monogramFromName(patch.firmName);
+      }
+      applyBranding();
+      saveLocalBranding();
+      renderReport();
+    }
+
+    function readImageAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || new Error("Nao foi possivel carregar a imagem."));
+        reader.readAsDataURL(file);
+      });
+    }
+
     async function api(path, options = {}) {
       const response = await fetch(path, {
         credentials: "same-origin",
@@ -867,13 +945,34 @@
       document.documentElement.style.setProperty("--accent", state.branding.accentColor || "#caa85d");
       document.documentElement.style.setProperty("--paper", state.branding.paperColor || "#f5f1e8");
       $$("[data-product-name]").forEach((node) => node.textContent = state.branding.productName || "PDF.RD");
-      $$("[data-firm-name]").forEach((node) => node.textContent = state.branding.firmName || "Advogados Associados");
-      $$("[data-brand-monogram]").forEach((node) => node.textContent = state.branding.monogram || "JG");
+      $$("[data-firm-name]").forEach((node) => node.textContent = state.branding.firmName || "Sua marca");
+      $$("[data-brand-monogram]").forEach((node) => node.textContent = state.branding.monogram || "PR");
+      $$("[data-brand-mark]").forEach((node) => {
+        node.classList.toggle("has-image", Boolean(state.branding.logoDataUrl));
+        if (state.branding.logoDataUrl) {
+          node.innerHTML = `<img alt="">`;
+          node.querySelector("img").src = state.branding.logoDataUrl;
+        } else {
+          node.textContent = state.branding.monogram || "PR";
+        }
+      });
+      $$(".cover-logo").forEach((node) => {
+        node.classList.toggle("has-image", Boolean(state.branding.logoDataUrl));
+        if (state.branding.logoDataUrl) {
+          node.innerHTML = `<img alt="">`;
+          node.querySelector("img").src = state.branding.logoDataUrl;
+        } else {
+          node.innerHTML = `<div class="cover-logo-content"><div class="jg-monogram" data-brand-monogram>${escapeHtml(state.branding.monogram || "PR")}</div><span class="jg-name" data-firm-name>${escapeHtml(state.branding.firmName || "Sua marca")}</span></div>`;
+        }
+      });
       $("#brandProduct").value = state.branding.productName || "";
       $("#brandFirm").value = state.branding.firmName || "";
       $("#brandMono").value = state.branding.monogram || "";
       $("#brandPrimary").value = state.branding.primaryColor || "#111111";
       $("#brandAccent").value = state.branding.accentColor || "#caa85d";
+      $("#quickFirm").value = state.branding.firmName || "";
+      $("#quickPrimary").value = state.branding.primaryColor || "#111111";
+      $("#quickAccent").value = state.branding.accentColor || "#caa85d";
       $("#retentionDays").value = state.branding.retentionDays || 30;
       $("#saveUploads").checked = Boolean(state.branding.saveUploads);
       $("#privacyMode").checked = Boolean(state.branding.privacyMode);
@@ -1524,6 +1623,19 @@
       $("#refreshHistory").addEventListener("click", loadHistory);
       $("#reportModel").addEventListener("change", renderReport);
       ["clientName", "reportPeriod"].forEach((id) => $(`#${id}`).addEventListener("input", renderReport));
+      $("#quickFirm").addEventListener("input", () => updateBranding({ firmName: $("#quickFirm").value }));
+      $("#quickPrimary").addEventListener("input", () => updateBranding({ primaryColor: $("#quickPrimary").value }));
+      $("#quickAccent").addEventListener("input", () => updateBranding({ accentColor: $("#quickAccent").value }));
+      $("#quickLogo").addEventListener("change", async (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+        try {
+          updateBranding({ logoDataUrl: await readImageAsDataUrl(file) }, { keepMonogram: true });
+          setStatus("Logo aplicada ao relatorio.");
+        } catch (error) {
+          setStatus(error.message || "Nao foi possivel carregar a imagem.");
+        }
+      });
       $("#deleteReport").addEventListener("click", async () => {
         if (!state.activeReportId || !confirm("Excluir este relatório do histórico?")) return;
         await api(`/api/reports/${state.activeReportId}`, { method: "DELETE" });
@@ -1541,12 +1653,14 @@
           monogram: $("#brandMono").value,
           primaryColor: $("#brandPrimary").value,
           accentColor: $("#brandAccent").value,
+          logoDataUrl: state.branding.logoDataUrl,
           retentionDays: Number($("#retentionDays").value || 30),
           saveUploads: $("#saveUploads").checked,
           privacyMode: $("#privacyMode").checked,
           defaultModel: $("#reportModel").value
         }});
         applyBranding();
+        saveLocalBranding();
         renderReport();
         setStatus("Identidade visual salva.");
       });
